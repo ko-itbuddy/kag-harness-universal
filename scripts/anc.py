@@ -10,6 +10,8 @@
   anc trust --kb DIR             asks you what a KB may read on this machine
   anc ask "question"             asks the KB of this folder, else your default; --kb FOLDER|NAME another
   anc default [NAME | --none]    your KBs, and which one answers when none is named
+  anc clone ADDRESS              a team wiki into ~/anchorwiki, and onto your list
+  anc claude|codex|agy [WIKI]    opens that AI tool in ~/anchorwiki or in the wiki; more options go to the tool
   anc --version                  which AnchorWiki this is
   anc SCRIPT ...                 runs scripts/SCRIPT.py: anc map, anc check, anc answer ...
   anc setup [--remove]           puts the command `anc` into ~/.local/bin, or takes it out
@@ -48,6 +50,7 @@ from kagkit.adapters.program import SHIM_MARK as _MARK  # noqa: E402
 from kagkit.adapters.program import program_line, shim_target  # noqa: E402
 
 _LSP_VERBS = ("install", "uninstall", "list", "doctor")
+_AI_TOOLS = ("claude", "codex", "agy")
 _WITH_PARSERS = ("map", "ddl")  # these scripts cannot start without them; update.py asks for them itself
 _USER_BINS = (
     'case $0 in (/*/*) _d=${0%/*}; case $_d in (*:*) ;; (*) case :$PATH: in (*:"$_d":*) ;; (*) PATH=$PATH:$_d ;; esac ;; esac ;; esac\n'
@@ -269,6 +272,10 @@ def main(argv: list[str] | None = None) -> int:
         return doctor(rest)
     if verb == "install" and [word for word in rest if not word.startswith("-")] == ["parsers"]:
         return _install_parsers("--yes" in rest, "--system-certificates" in rest)
+    if verb in _AI_TOOLS:
+        from scripts.open_ai import main as open_ai
+
+        return open_ai(args)
     if verb in _LSP_VERBS:
         from scripts.lsp import main as lsp
 

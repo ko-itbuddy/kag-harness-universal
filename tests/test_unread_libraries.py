@@ -42,7 +42,7 @@ class DeclaredTest(unittest.TestCase):
         self.assertGreater(len(modules), 10)
         for name in modules:
             with self.subTest(name):
-                self.assertTrue(getattr(importlib.import_module(name), "READS", None), "add READS to this module")
+                self.assertIsNotNone(getattr(importlib.import_module(name), "READS", None), "add READS to this module, {} when it needs no library")
 
     def test_what_is_declared_stands_on_the_list(self) -> None:
         for eco, names in declared().items():

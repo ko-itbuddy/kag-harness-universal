@@ -6,6 +6,7 @@ about = "Installing, starting and updating the program, and the four AI tools"
 files = [
     "test_anc_speed",
     "test_certificate_help",
+    "test_clone",
     "test_companions",
     "test_company_network",
     "test_debug_log",
@@ -17,6 +18,7 @@ files = [
     "test_new_wikis",
     "test_old_java_and_node",
     "test_old_python",
+    "test_open_ai",
     "test_self_plugins",
     "test_own_settings",
     "test_plugin_alone",

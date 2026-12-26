@@ -87,6 +87,7 @@ _COMMANDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
         ("--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--text"),
         frozenset({"--stdin", "--root", "-m", "-r", "-p", "-U0", "--relative", "--src-prefix=a/", "--dst-prefix=b/", "--format=%x01%H"}),
     ),
+    "clone": (("--no-recurse-submodules",), frozenset({"--quiet"})),
     "fetch": (("--no-recurse-submodules",), frozenset({"--quiet", "--no-prune", "--no-tags", "--refmap="})),
     "log": (
         ("--no-ext-diff", "--no-textconv"),
@@ -343,6 +344,8 @@ def _prepared(cwd: Path | str, args: list[str]) -> tuple[list[str], dict[str, st
     command = _command(_checked(args))
     repo = repository_at(Path(cwd))
     given = git_env()
+    if args[0] == "clone":  # there is no repository yet whose settings could say which transports count
+        given.setdefault("GIT_ALLOW_PROTOCOL", _PROTOCOLS)
     if repo is not None:
         if not (repo.trusted or repo.own_protocols):
             given.setdefault("GIT_ALLOW_PROTOCOL", _PROTOCOLS)

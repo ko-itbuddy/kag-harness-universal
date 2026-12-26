@@ -50,3 +50,10 @@ def _group(pid: int) -> int | None:
         return os.getpgid(pid)
     except OSError:  # it ended meanwhile
         return None
+
+
+def changed_by_cmd(program: str, options: list[str], windows: bool | None = None) -> list[str]:
+    """Those of the options that a .cmd or .bat file would not hand on as they are: cmd.exe reads its line once more."""
+    if not windows_or_here(windows) or not program.lower().endswith((".cmd", ".bat")):
+        return []
+    return [option for option in options if any(sign in option for sign in '&|<>^%"\r\n')]

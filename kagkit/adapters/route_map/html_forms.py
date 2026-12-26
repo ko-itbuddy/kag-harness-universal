@@ -14,6 +14,7 @@ from kagkit.domain.now_reading import one_by_one
 from kagkit.domain.route_map import SAME_ORIGIN, Call, Gap, MapConfig, Path, show_path, split_path
 from kagkit.ports.route_map import ReadResult
 
+READS: dict[str, tuple[str, ...]] = {}  # a form is part of HTML itself, no library stands behind it
 _EXTENSIONS = (".html", ".htm", ".vue", ".blade.php")
 _VERBS = frozenset(("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"))
 _SPOOFED = frozenset(("PUT", "PATCH", "DELETE"))

@@ -38,8 +38,8 @@ WRITES = {
     "read_documents", "record", "refresh", "restore", "review", "split", "sync", "update", "words",
 }
 WRITES_NO_ROWS = {
-    "anc", "answer", "ask", "build", "cache", "check", "collab", "connect", "default", "design_unit", "doctor", "eval", "fetch", "install", "lsp",
-    "own_reader", "pack", "peers", "project", "push_check", "query", "reader", "release_notes", "security_audit", "self", "show_times", "skill_share", "trust",
+    "anc", "answer", "ask", "build", "cache", "check", "clone", "collab", "connect", "default", "design_unit", "doctor", "eval", "fetch", "install",
+    "lsp", "open_ai", "own_reader", "pack", "peers", "project", "push_check", "query", "reader", "release_notes", "security_audit", "self", "show_times", "skill_share", "trust",
 }
 
 

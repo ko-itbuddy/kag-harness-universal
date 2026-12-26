@@ -27,6 +27,7 @@ anc install parsers --yes
 - Refer to a KB by its folder path or its local name from `anc peers list`.
 - Whenever an agent asks for `trust`, paste the printed command into your own terminal. Only a person approves trust.
 - Removing or reinstalling the plugin leaves your knowledge bases and `@work` log untouched.
+- To make and change wikis, you can [open an AI tool in the folder of AnchorWiki](open-ai.md).
 
 ---
 

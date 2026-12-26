@@ -954,6 +954,7 @@ class TestValues(Case):
             "kagkit/adapters/vcs/git_env.py",
             "kagkit/adapters/vcs/github_tip.py",  # `gh auth token` from a full folder of PATH, when gh is installed
             "scripts/anc.py", "scripts/install.py", "scripts/skill_share.py", "scripts/update.py",
+            "scripts/open_ai.py",  # `claude`, `codex` or `agy` of a full folder of PATH, which the user asked for by name
             "scripts/self.py",  # `sh`, found in a full folder of PATH, with our own install.sh; nothing of a knowledge base reaches it
             "scripts/doctor.py",  # `uv --version`, and our own guard with this Python
         })

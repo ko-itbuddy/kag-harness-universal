@@ -67,6 +67,7 @@ WALK: dict[str, list[tuple[tuple[str, ...], bool]]] = {
     "import_items": [((f"{INVENTED}.json",), True)],
     "own_reader": [(("list",), False)],
     "update": [((), True)], "build": [((), False)],
+    "clone": [((f"nothing-{INVENTED}", "--name", "x"), True)],
 }
 LEFT_OUT = {
     "anc": "prints only its own words, and starts the other commands", "move_wiki": "prints paths, names of sources and counts, no text of a row", "init": "makes a new KB, and prints its own words", "split": "prints counts, names of attributes and paths; the texts go into the file, tests/test_split.py", "install": "settings of the AI tools",
@@ -75,8 +76,9 @@ LEFT_OUT = {
     "security_audit": "names places, never values", "skill_share": "skills of the program", "collab": "talks to other spaces", "reader": "a model of the user",
     "self": "versions and folders of the program; it opens no KB",
     "show_times": "names, times and counts; tests/test_debug_log.py looks into the log itself",
+    "open_ai": "prints its own words, paths in ~/anchorwiki and what the user typed; it reads no row of a KB, and would start an AI tool here",
 }
-NO_KB = {"default", "doctor", "peers add", "peers list", "peers find", "link find"}
+NO_KB = {"clone", "default", "doctor", "peers add", "peers list", "peers find", "link find"}
 NO_LAYER = {"anc"}
 
 
@@ -90,7 +92,9 @@ class EveryOutputTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         top = Path(cls.enterClassContext(tempfile.TemporaryDirectory())).resolve()
-        cls.enterClassContext(mock.patch.dict(os.environ, KAG_CONFIG_DIR=str(top / "c"), KAG_CACHE_DIR=str(top / "k")))
+        cls.enterClassContext(mock.patch.dict(os.environ, KAG_CONFIG_DIR=str(top / "c"), KAG_CACHE_DIR=str(top / "k"),
+                                              HOME=str(top / "h"), USERPROFILE=str(top / "h")))  # `clone` makes a folder there
+        (top / "h").mkdir()
         cls.kb, app = str(top / "kb"), top / "app"
         app.mkdir()
         names = [FN, "one", "two", "three"]
