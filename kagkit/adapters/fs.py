@@ -263,6 +263,9 @@ class LocalFS:
         resolved = str(p.resolve() if p.is_absolute() else (Path(base) / p).resolve())
         return self.redirects.get(resolved, resolved)
 
+    def place_here(self, base: str, rel: str) -> str:
+        return os.path.abspath(Path(base) / rel)
+
     def join_path(self, *parts: str) -> str:
         return str(Path(*parts))
 

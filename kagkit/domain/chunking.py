@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from kagkit.domain.design_unit import parse_unit_markdown
+from kagkit.domain.lesson_files import Lesson
 from kagkit.domain.markdown import Heading, Outline, headings_by_line, outline_of
 
 
@@ -143,6 +144,15 @@ def chunk_list_lines(source: str, doc_id: str, text: str) -> list[RawChunk]:
             block.append(line)
     flush(len(lines) + 1)
     return chunks
+
+
+def chunk_lessons(source: str, doc_id: str, lessons: Iterable[Lesson]) -> list[RawChunk]:
+    """One passage for each lesson, below its id. How often it was used is no part of it, and its line none of the name of the passage."""
+    return [
+        RawChunk(
+            stable_chunk_id(source, f"{doc_id}#{one.id}", one.to_hash),
+            {"doc_id": doc_id, "section": one.id, "line": one.line, "line_end": one.line + 1}, None, one.to_hash)
+        for one in lessons]
 
 
 @dataclass(frozen=True)

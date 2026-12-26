@@ -8,8 +8,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from kagkit.application.sources import own_sources
+from kagkit.application.sources import own_sources, source_place
 from kagkit.domain.left_out import LeftOut
+from kagkit.domain.lesson_files import LESSONS
 from kagkit.domain.model import SourceUnreachableError
 from kagkit.domain.redaction import mask_values
 from kagkit.domain.source_state import ENDED, RUNNING
@@ -61,7 +62,7 @@ def age_of_read(
 
 def is_emptied(fs: WorkspaceFS, source: Mapping[str, Any], kb_dir: str, table: Callable[[str], Iterable[Mapping[str, Any]]]) -> bool:
     """Whether the folder of this source holds nothing at all although something was read from it before."""
-    return fs.is_empty(fs.resolve_path(kb_dir, str(source["location"]))) and any(
+    return fs.is_empty(source_place(source, kb_dir, fs)) and any(
         row["source"] == source["name"] for name in ("chunk", "evidence") for row in table(name))
 
 
@@ -74,7 +75,7 @@ def folders_away(
     return [
         str(s["name"]) for s in sources
         if s["name"] not in at_origin and s["kind"] != "web" and not str(s["location"]).startswith(("http://", "https://"))
-        and (not fs.can_be_read(fs.resolve_path(kb_dir, str(s["location"]))) or is_emptied(fs, s, kb_dir, table))]
+        and (not fs.can_be_read(source_place(s, kb_dir, fs)) or is_emptied(fs, s, kb_dir, table))]
 
 
 def age_of_unread(unread: Collection[str], stamp: Mapping[str, str] | None, now: datetime, closed: Mapping[str, str] | None = None,
@@ -126,7 +127,7 @@ def snapshot_sources(
         (str(raw["name"]), str(raw["location"]), fs.resolve_path(kb_dir, str(raw["location"])),
          str(raw["main_branch"]) if raw.get("main_branch") is not None else None)
         for raw in rows
-        if str(raw["kind"]) != "web" and not str(raw["location"]).startswith(("http://", "https://"))
+        if str(raw["kind"]) not in ("web", LESSONS) and not str(raw["location"]).startswith(("http://", "https://"))
     ]
     snapshotter.prepare(kb_dir, [(resolved, branch) for _, _, resolved, branch in places], _in_use(fs, kb_dir, rows))
     note = snapshotter.check_kb_repo(kb_dir)

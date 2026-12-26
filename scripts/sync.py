@@ -25,9 +25,11 @@ from kagkit.adapters.system.on_path import on_path  # noqa: E402
 from kagkit.adapters.vcs.questions import open_questions, refusal  # noqa: E402
 from kagkit.adapters.vcs.trust import Question  # noqa: E402
 from kagkit.application.config_uc import explain_kag_config, load_effective_kag_config  # noqa: E402
+from kagkit.application.sources import source_place  # noqa: E402
 from kagkit.application.sync_uc import plan_sync_kb, sync_kb  # noqa: E402
 from kagkit.domain.redaction import holds_value  # noqa: E402
 from kagkit.domain import shell_words  # noqa: E402
+from kagkit.domain.lesson_files import LESSONS  # noqa: E402
 from kagkit.domain.model import SourceUnreachableError  # noqa: E402
 from kagkit.domain.not_seen import FOLDER_CLOSED  # noqa: E402
 from kagkit.domain.shell_words import quoted  # noqa: E402
@@ -65,13 +67,17 @@ def _refused_sources(ctx: KBContext) -> tuple[dict[str, str], str]:
     for raw in stored:
         if str(raw["location"]).startswith(("http://", "https://")):
             continue
-        if asked := open_questions(ctx.kb_dir, [ctx.kb_dir / str(raw["location"])]):
+        named = [ctx.kb_dir / str(raw["location"])]
+        lessons = raw["kind"] == LESSONS
+        if asked := open_questions(ctx.kb_dir, [], lessons=named) if lessons else open_questions(ctx.kb_dir, named):
             refused[str(raw["name"])] = "you have not accepted it on this machine yet"
             waiting |= {q.line: q for q in asked}
             continue
-        place = Path(ctx.fs.resolve_path(str(ctx.kb_dir), str(raw["location"])))
+        place = Path(source_place(raw, str(ctx.kb_dir), ctx.fs))
         if is_closed(place):
             refused[str(raw["name"])] = FOLDER_CLOSED
+            continue
+        if lessons:
             continue
         try:
             vcs.tracked(str(place if isdir(place) else place.parent))
@@ -99,7 +105,7 @@ def _run_once(args: argparse.Namespace) -> int:
         ctx.store,
         ctx.clock,
         ctx.pack,
-        make_vcs_by_kind(),
+        make_vcs_by_kind(ctx.kb_dir),
         make_evidence_adapters(ctx.kb_dir),
         kb_dir=str(ctx.kb_dir),
         dump_dir=str(ctx.dump_dir),

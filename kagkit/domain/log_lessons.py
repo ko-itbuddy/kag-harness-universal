@@ -10,6 +10,7 @@ from typing import Any
 
 from kagkit.domain.answer_schema import grade_badge
 from kagkit.domain.git_address import on_a_drive
+from kagkit.domain.lesson_fit import same_file
 from kagkit.domain.signs import is_number
 
 Fact = Mapping[str, Any]
@@ -35,17 +36,6 @@ class Lessons:
                 return one
             seen.add(newer)
             one = newer
-
-
-def _parts(path: str) -> list[str]:
-    return [p for p in path.strip().replace("\\", "/").split("/") if p not in ("", ".")]
-
-
-def same_file(one: str, other: str) -> int:
-    """How many parts at the end of both paths agree, when the shorter one agrees whole; else 0."""
-    a, b = _parts(one), _parts(other)
-    short = min(len(a), len(b))
-    return short if short and a[-short:] == b[-short:] else 0
 
 
 def files_of(attrs: Mapping[str, Any]) -> list[str]:

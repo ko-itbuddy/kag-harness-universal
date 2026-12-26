@@ -18,6 +18,7 @@ from kagkit.adapters.system.any_link import is_link
 from kagkit.adapters.vcs.git_env import is_address, run_git
 from kagkit.adapters.vcs.inside import is_inside
 from kagkit.adapters.vcs.trust import may_read
+from kagkit.domain.lesson_files import LESSONS
 from kagkit.domain.model import Rows, SourceUnreachableError
 from kagkit.domain.not_seen import closed_name
 from kagkit.domain.signs import is_hex
@@ -31,7 +32,7 @@ def folders_of(kb_dir: Path, sources: Iterable[Mapping[str, Any]]) -> dict[str, 
     """The folders on this machine that a KB reads, by the name of the source."""
     places = {
         str(row["name"]): kb_dir / str(row["location"])
-        for row in sources if row["location"] and "://" not in str(row["location"])
+        for row in sources if row["location"] and "://" not in str(row["location"]) and row.get("kind") != LESSONS  # git may be asked about a folder
     }
     return {name: place.resolve() for name, place in places.items() if isdir(place) and may_read(kb_dir, place)}
 

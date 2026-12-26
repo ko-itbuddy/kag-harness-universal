@@ -14,7 +14,7 @@ from kagkit.application.snapshot_uc import folders_away
 from kagkit.application.sources import chosen_sources, own_sources, resolve_source
 from kagkit.domain.model import Rows
 from kagkit.domain.pack_schema import Pack
-from kagkit.domain.personal_data import Settings
+from kagkit.domain.personal_data import Settings, document_of
 from kagkit.domain.pieces import Piece, links_now, not_replaced, number_repeats, of_unread, same_cut, texts_gone
 from kagkit.domain.redaction import Refusal
 from kagkit.domain.row_hash import parse_row_key
@@ -174,7 +174,9 @@ def chunk_rows(
     if unread:
         names_file = {str(s["name"]): NAMES_FILE.get(pack.adapter_of(str(s["kind"])), "") for s in sources}
         new += of_unread(stored, new, unread, names_file)
-    kept_back = dict.fromkeys((source, document) for source, document, _, _ in personal)
+    # Of a file of lessons the others were cut: there nothing old stays beside them.
+    cut = {(str(c["source"]), document_of(json.loads(c["locator_json"]))) for c in new} if personal else set()
+    kept_back = dict.fromkeys(key for source, document, _, _ in personal if (key := (source, document)) not in cut)
     new += not_replaced([c for key in kept_back for c in known.of(*key)], new)
     reviewed = _reviewed_chunk_ids(rows)
     lost: dict[str, int] = {}

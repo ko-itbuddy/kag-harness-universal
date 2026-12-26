@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
         ctx.fs,
         ctx.codec,
         ctx.clock,
-        make_vcs_by_kind(),
+        make_vcs_by_kind(ctx.kb_dir),
         kb_dir=str(ctx.kb_dir),
         dump_dir=str(ctx.dump_dir),
     )

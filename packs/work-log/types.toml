@@ -32,9 +32,10 @@ label_ko = "답 대기"
 fields = { noted_on = "date", status = "text", whom = "text?", default = "text?", ended_on = "date?", day = "date", line_id = "text", project = "text", by = "text?", ticket = "text?", link = "text?", repo = "text?", commits = "text?", files = "text?", sessions = "text?" }
 writer = "tool"
 
+# A lesson of a line has its words here. One of a file (`lesson.<source>.<id>`) has none of them: the file is the original, and is what is shown.
 [types.lesson]
 label_ko = "교훈"
-fields = { learned_on = "date", happened = "text", next_time = "text", applies_when = "text?", check_on = "date?", corrected_by = "text?", day = "date", line_id = "text", project = "text", by = "text?", ticket = "text?", link = "text?", repo = "text?", commits = "text?", files = "text?", sessions = "text?" }
+fields = { learned_on = "date", happened = "text?", next_time = "text?", held_by = "text?", applies_when = "text?", check_on = "date?", corrected_by = "text?", day = "date", line_id = "text", project = "text", by = "text?", ticket = "text?", link = "text?", repo = "text?", commits = "text?", files = "text?", sessions = "text?" }
 writer = "tool"
 
 [rels.in_project]

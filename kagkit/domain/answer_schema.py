@@ -18,6 +18,7 @@ from kagkit.domain.decision import OPEN, REPLACED, doubt_about, is_open, place, 
 from kagkit.domain.decision import describe as describe_decision
 from kagkit.domain.imported import imported_from
 from kagkit.domain.links import render_links
+from kagkit.domain.lesson_files import LESSONS
 from kagkit.domain.model import MODEL, PERSON, REFUTED, TOOL_CHECKED
 from kagkit.domain.not_seen import NO_TEXT, MissingTexts, reason_in_korean
 from kagkit.domain.record_date import RecordDate, describe_record_korean
@@ -265,7 +266,7 @@ def extract_version_and_locator(
             parts.append(f"blob:{blob}")
         return loc_str or "code:?", " ".join(parts) if parts else "sha:?"
 
-    if kind in ("doc", "doc_lines"):
+    if kind in ("doc", "doc_lines", LESSONS):
         doc_id = str(locator.get("doc_id") or "")
         section = str(locator.get("section") or "root")
         para = locator.get("paragraph", 1) if kind == "doc" else locator.get("line", 1)

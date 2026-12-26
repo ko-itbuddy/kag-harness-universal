@@ -43,6 +43,7 @@ from kagkit.domain.disclosure import (
 )
 from kagkit.domain.faults import ChangedMeanwhile
 from kagkit.domain.model import TABLE_ORDER, Rows
+from kagkit.domain.lesson_files import LESSONS, NOT_PRIVATE
 from kagkit.domain.peers import PRIVATE, PUBLIC, Identity, ListedKB, identity_of, identity_problems, problem_with
 from kagkit.domain.redaction import Refusal, describe
 from kagkit.domain.removal import Deletions, Held
@@ -197,6 +198,7 @@ class PeersOfThisMachine:
         if self._me.visibility == PRIVATE:
             return {}
         changed = changed_rows(rows, stored)
+        lessons = {key: describe(rows, "source", row, 1, NOT_PRIVATE) for key, row in changed.items() if key[0] == "source" and row["kind"] == LESSONS}
         hand = by_hand_among(rows, changed, by_hand)
         # Evidence that a tool brings up to date was looked at when it was given.
         look = {k: row for k, row in hand.items() if (k[0] != "evidence" or k in by_hand)}
@@ -210,7 +212,7 @@ class PeersOfThisMachine:
                 "keeps the address of a repository that is not known to be public, and this one does not state that it is private")
             for name in not_known_public(row for key, row in changed.items() if key[0] == "source")
         }
-        return refused | refuse_closed(rows, changed, self._me, self.known)
+        return refused | refuse_closed(rows, changed, self._me, self.known) | lessons
 
     def telling(
         self, rows: Rows, texts: Mapping[RowKey, Iterable[str]], by_hand: Collection[RowKey] = ()
@@ -265,6 +267,7 @@ class PeersOfThisMachine:
             f"source:{shown(name)} keeps the address of a repository that is not known to be public; this looks again, and takes it out if it is not: "
             f"uv run scripts/add_source.py {quoted(name)} --address{in_powershell(name)}" for name in not_known_public(rows.table("source"))
         ]
+        problems += [f"source:{shown(row['name'])}: {NOT_PRIVATE}" for row in rows.table("source") if row["kind"] == LESSONS]
         hand, looked_at = written_by_hand(rows), written_by_hand(rows, graded=True)
         if blind := self.blind():
             problems.append(f"{len(hand)} hand-written row(s) {blind}")

@@ -12,7 +12,7 @@ from kagkit.domain.index_type import with_index
 from kagkit.domain.links import with_links
 from kagkit.domain.model import says_person
 from kagkit.domain.pack_read import migration_of, pack_content, pack_head, texts
-from kagkit.domain.pack_schema import CHECKLIST_OF_A_PERSON, MigrationSpec, Pack, reserved_names
+from kagkit.domain.pack_schema import CHECKLIST_OF_A_PERSON, MigrationSpec, Pack, lessons_fault, reserved_names
 from kagkit.domain.relation_catalogue import Catalogue, read_catalogue, with_meanings
 
 
@@ -106,6 +106,8 @@ class TomlPackLoader:
         )
         if taken := reserved_names(pack):  # here, so that no command goes on with rows that would be taken for links
             raise ValueError("; ".join(taken))
+        if fault := lessons_fault(pack):
+            raise ValueError(fault)
         if says_person(pack.checklist_version):
             raise ValueError(CHECKLIST_OF_A_PERSON)
         return with_links(with_index(with_meanings(pack, self.catalogue())))

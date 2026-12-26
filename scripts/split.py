@@ -135,7 +135,7 @@ def _by_name(rows: Rows, names: Collection[str]) -> list[str]:
 @contextmanager
 def _view_of(ctx: KBContext, refuted_too: bool) -> Iterator[CheckedView]:
     """The wiki as query.py sees it, with what is known of the originals."""
-    vcs, dump_dir, kb_dir = make_vcs_by_kind(), str(ctx.dump_dir), str(ctx.kb_dir)
+    vcs, dump_dir, kb_dir = make_vcs_by_kind(ctx.kb_dir), str(ctx.dump_dir), str(ctx.kb_dir)
     mode = sync_mode_of(None, "manual", bool(ctx.snapshotted))
     if errors := refresh_stamp(ctx.fs, ctx.codec, ctx.clock, vcs, kb_dir=kb_dir, dump_dir=dump_dir, mode=mode, ttl_seconds=1800)[1]:
         raise ValueError("; ".join(errors))

@@ -8,11 +8,12 @@ from typing import Any, Container, Iterable
 
 from kagkit.domain.asked_words import Asked
 from kagkit.domain.disclosure import PEER_EVIDENCE, PEER_KIND, RESERVED
+from kagkit.domain.lesson_files import LESSONS
 from kagkit.domain.model import CORE_CONCEPT_RELS, PERSON, says_person
 from kagkit.domain.path_pattern import fault_in
 
 VALID_FIELD_TYPES: frozenset[str] = frozenset({"text", "int", "float", "bool", "date"})
-VALID_EVIDENCE_ADAPTERS: frozenset[str] = frozenset({"code", "doc", "doc_lines", "law", "paper", "web", "design"})
+VALID_EVIDENCE_ADAPTERS: frozenset[str] = frozenset({"code", "doc", "doc_lines", LESSONS, "law", "paper", "web", "design"})
 VALID_TERM_RULE_KINDS: frozenset[str] = frozenset({"identifier_split", "title_words", "field_value"})
 VALID_MIGRATION_OPS: frozenset[str] = frozenset(
     {
@@ -148,7 +149,7 @@ class ChunkerRule:
     name: str
     source_kind: str
     globs: tuple[str, ...]
-    strategy: str  # markdown_sections | list_lines | code_symbols | law_articles | paper_paragraphs | web_sections
+    strategy: str  # markdown_sections | list_lines | lessons | code_symbols | law_articles | paper_paragraphs | web_sections
 
 
 @dataclass(frozen=True)
@@ -278,6 +279,12 @@ def _role_errors(pack: Pack) -> list[str]:
     return errors
 
 
+def lessons_fault(pack: Pack) -> str:
+    """Before a pack is read, the name of the kind alone says that a person is asked in the words for lessons and that no git is started."""
+    wrong = [key for key, spec in pack.evidence_kinds.items() if (key == LESSONS) != (spec.adapter == LESSONS)]
+    return f"evidence kind {wrong[0]!r}: the kind {LESSONS!r} and the adapter {LESSONS!r} go together" if wrong else ""
+
+
 def reserved_names(pack: Pack) -> list[str]:
     """Names of the pack that only links between knowledge bases may have."""
     names: list[tuple[str, Iterable[str]]] = [("node type", pack.node_types), ("relation", pack.rels), ("evidence kind", pack.evidence_kinds)]
@@ -373,10 +380,11 @@ def _rule_errors(pack: Pack) -> list[str]:
     errors = [] if pack.chunkers else ["extract.toml defines zero chunkers (empty input)"]
     for rule in pack.chunkers:
         adapters = {spec.adapter for key, spec in pack.evidence_kinds.items() if rule.source_kind in (key, spec.adapter)}
-        if adapters and (rule.strategy == "list_lines") != (adapters == {"doc_lines"}):
-            errors.append(
-                f"chunker {rule.name!r}: the strategy 'list_lines' and the evidence adapter 'doc_lines' go together; "
-                f"{rule.source_kind!r} has {rule.strategy!r} with {', '.join(sorted(adapters))}")
+        errors += [
+            f"chunker {rule.name!r}: the strategy {strategy!r} and the evidence adapter {adapter!r} go together; "
+            f"{rule.source_kind!r} has {rule.strategy!r} with {', '.join(sorted(adapters))}"
+            for strategy, adapter in (("list_lines", "doc_lines"), (LESSONS, LESSONS))
+            if adapters and (rule.strategy == strategy) != (adapters == {adapter})]
 
     for what, pattern in [(f"{part} {rule.name!r}", g) for part, rules in (("chunker", pack.chunkers), ("extractor", pack.extractors))
                           for rule in rules for g in rule.globs]:

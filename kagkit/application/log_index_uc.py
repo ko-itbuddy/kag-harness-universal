@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from kagkit.application.gateway import apply_gateway_changes
-from kagkit.application.ingest_uc import chunk_rows
+from kagkit.application.ingest_uc import IngestOutcome, chunk_rows
 from kagkit.application.log_commits_uc import AWAY, FOUND, UNKNOWN, Look
 from kagkit.application.locking import locks_dumps
 from kagkit.application.sources import own_sources, resolve_source
@@ -241,6 +241,12 @@ def _wanted(
     return result
 
 
+def refuse_torn(fs: WorkspaceFS, dump_dir: str) -> None:
+    if torn := [p for p in fs.list_files(dump_dir, "*.sql") if conflict_line(fs.read_bytes(p).decode("utf-8", "replace"))]:
+        name = torn[0].replace("\\", "/").rpartition("/dumps/")[2]
+        raise CannotIndex(f"a merge left a conflict in dumps/{name}; nothing was touched. Settle it in git, then run this again")
+
+
 @locks_dumps
 def index_log(
     fs: WorkspaceFS,
@@ -257,9 +263,7 @@ def index_log(
     write_ids: bool = False,
 ) -> Indexed:
     """Every readable line of the log becomes its rows; the others are named. The same lines again change nothing."""
-    if torn := [p for p in fs.list_files(dump_dir, "*.sql") if conflict_line(fs.read_bytes(p).decode("utf-8", "replace"))]:
-        name = torn[0].replace("\\", "/").rpartition("/dumps/")[2]
-        raise CannotIndex(f"a merge left a conflict in dumps/{name}; nothing was touched. Settle it in git, then run this again")
+    refuse_torn(fs, dump_dir)
     with codec.look(dump_dir) as seen:  # git is asked for much here: the change opens after it
         updated, found = _indexed(
             fs, codec, pack, check_rows, vcs_by_kind, evidence_adapters, seen.everything(),
@@ -334,7 +338,7 @@ def _indexed(
     updated, result = apply_gateway_changes(stored, changes, pack, check_rows, by_tool=True)
     if not result.ok:
         raise CannotIndex(result.error)
-    updated = _with_blocks(fs, pack, vcs_by_kind, evidence_adapters, updated, kb_dir, str(source["name"]))
+    updated, _ = with_blocks(fs, pack, vcs_by_kind, evidence_adapters, updated, kb_dir, [str(source["name"])])
     updated, refusals = codec.screen(updated, stored)
 
     in_file = {f"log.{doc[:10]}.{i}" for doc, day in zip(docs, days, strict=True) for i in (*day.left_out, *(x.line_id for x in day.lines))}
@@ -372,24 +376,24 @@ def _unsaid(stored: Rows, wanted: set[str], here: set[str]) -> tuple[list[tuple[
     return [item for item in found if item[2] not in stays], sorted(stays)
 
 
-def _with_blocks(
+def with_blocks(
     fs: WorkspaceFS,
     pack: Pack,
     vcs_by_kind: dict[str, VersionControl],
     evidence_adapters: dict[str, EvidenceAdapter],
     rows: Rows,
     kb_dir: str,
-    source: str,
-) -> Rows:
+    sources: Collection[str],
+) -> tuple[Rows, IngestOutcome]:
     """The blocks as `ingest` cuts them. One that only moved stays as it is stored: the view shows where it is now."""
-    cut, done = chunk_rows(fs, pack, vcs_by_kind, evidence_adapters, rows, kb_dir=kb_dir, source_filter=source, only_if_changed=True, go_on=True)
+    cut, done = chunk_rows(fs, pack, vcs_by_kind, evidence_adapters, rows, kb_dir=kb_dir, source_filter=sources, only_if_changed=True, go_on=True)
     if not done.ok:
         raise CannotIndex("; ".join(done.errors))
     if cut is rows:
-        return rows
+        return rows, done
     before = {c["chunk_id"]: c for c in rows.table("chunk")}
     cut.set_table("chunk", [before.get(c["chunk_id"], c) for c in cut.table("chunk")])
-    return cut
+    return cut, done
 
 
 def log_folder(fs: WorkspaceFS, codec: DumpCodec, pack: Pack, *, kb_dir: str, dump_dir: str) -> str:

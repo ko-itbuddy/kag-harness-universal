@@ -114,7 +114,7 @@ def _places(places: list[str], ctx: KBContext, badge: str, as_json: bool) -> int
             raise ClosedByName(part)
         return file.read_text(encoding="utf-8", errors="replace")
 
-    found, dropped = look_up(places, sources, make_vcs_by_kind(), in_folder)
+    found, dropped = look_up(places, sources, make_vcs_by_kind(ctx.kb_dir), in_folder)
     if as_json:
         print(json.dumps({"places": [asdict(f) | {"text": told(f.text), "badge": f"heuristic:{badge}", "found_by": "model"} for f in found],
                           "dropped": [{"place": told(d.place), "why": d.why} for d in dropped]}, ensure_ascii=False, indent=2))
@@ -331,7 +331,7 @@ def _without_answer(
 ) -> int:
     """A calculated group, or the passages in parts: printed from the view."""
     stores, view_cache, notes = made
-    vcs_by_kind = make_vcs_by_kind()
+    vcs_by_kind = make_vcs_by_kind(ctx.kb_dir)
     kb_dir, dump_dir = str(ctx.kb_dir), str(ctx.dump_dir)
     _, errors = refresh_stamp(ctx.fs, ctx.codec, ctx.clock, vcs_by_kind, kb_dir=kb_dir, dump_dir=dump_dir, mode=mode, ttl_seconds=int(cfg["sync"]["ttl_seconds"]))
     view = None
@@ -396,7 +396,7 @@ def _produced(
         view_cache=view_cache,
         clock=ctx.clock,
         pack=ctx.pack,
-        vcs_by_kind=make_vcs_by_kind(),
+        vcs_by_kind=make_vcs_by_kind(ctx.kb_dir),
         evidence_adapters=make_evidence_adapters(ctx.kb_dir),
         kb_label=label,
         kb_dir=str(ctx.kb_dir),

@@ -108,7 +108,7 @@ def _read_again(ctx: KBContext, source: str) -> None:
     from kagkit.application.cite_uc import read_again
 
     done = read_again(
-        source, ctx.fs, ctx.codec, ctx.clock, ctx.pack, make_vcs_by_kind(), make_evidence_adapters(ctx.kb_dir),
+        source, ctx.fs, ctx.codec, ctx.clock, ctx.pack, make_vcs_by_kind(ctx.kb_dir), make_evidence_adapters(ctx.kb_dir),
         kb_dir=str(ctx.kb_dir), dump_dir=str(ctx.dump_dir),
     )
     print(f"note record source {source!r} was read again, because a place asked for is not in the pieces read last")

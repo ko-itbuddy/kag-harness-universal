@@ -14,6 +14,7 @@ from kagkit.domain.chunking import (
     chunk_code_symbols,
     chunk_design_units,
     chunk_law_articles,
+    chunk_lessons,
     chunk_list_lines,
     chunk_markdown_sections,
     chunk_paper_paragraphs,
@@ -21,8 +22,9 @@ from kagkit.domain.chunking import (
     says_something,
 )
 from kagkit.domain.documents import DOCUMENT, FILE_HASH
+from kagkit.domain.lesson_files import LESSONS, read_lessons
 from kagkit.domain.model import Anchor, Locator, Rows, Source, canonical_json, unsafe_relpath
-from kagkit.domain.not_seen import FOLDER_CLOSED, NAME_OF_ANOTHER_PLACE, SOURCES_SHOWN, ClosedByName, closed_name, why_unreadable
+from kagkit.domain.not_seen import FILE_GONE, FOLDER_CLOSED, NAME_OF_ANOTHER_PLACE, SOURCES_SHOWN, ClosedByName, closed_name, why_unreadable
 from kagkit.domain.now_reading import one_by_one
 from kagkit.domain.pack_schema import ChunkerRule, Pack
 from kagkit.domain.paper_files import title_and_version
@@ -34,7 +36,7 @@ from kagkit.domain.stand_in import IN_THE_CLOUD, LFS_POINTER, annex_pointer_mess
 from kagkit.ports.protocols import CodeEvidence, EvidenceAdapter, VersionControl, WorkspaceFS, of_code
 
 # Which part of a chunk's locator names its file; the chunks of other kinds name an act or a page.
-NAMES_FILE = {"code": "path", "doc": "doc_id", "doc_lines": "doc_id", "design": "file"}
+NAMES_FILE = {"code": "path", "doc": "doc_id", "doc_lines": "doc_id", LESSONS: "doc_id", "design": "file"}
 
 
 @dataclass
@@ -96,6 +98,9 @@ class StoredPieces:
             if str(item["row_key"]).startswith(f"node:{DOCUMENT}.") and (digest := json.loads(str(item["anchor_json"])).get(FILE_HASH)):
                 found[(str(item["source"]), document_of(json.loads(str(item["locator_json"]))))] = str(digest)
         return found
+
+    def documents(self, source: str) -> list[str]:
+        return [document for name, document in self._by_document if name == source]
 
     def of(self, source: str, document: str) -> list[Piece]:
         return self._by_document.get((source, document), [])
@@ -200,7 +205,11 @@ def cut_files(
         commit = vcs.head(src)
         files = vcs.list_files(src, commit)
     except (RuntimeError, OSError) as exc:
-        cutting.errors.append(f"source {src.name!r}: {exc}")
+        if kind == LESSONS:  # one that is closed keeps no other source from being read
+            files = stored.documents(src.name) or [src.location.replace("\\", "/").rpartition("/")[2]]
+            cutting.unread |= {(src.name, file): str(exc) for file in files}
+        else:
+            cutting.errors.append(f"source {src.name!r}: {exc}")
         return
     for folder in vcs.closed_folders(src) if hasattr(vcs, "closed_folders") else ():
         cutting.unread[(src.name, f"{folder}/")] = FOLDER_CLOSED
@@ -230,7 +239,17 @@ def cut_files(
             continue
         _cut_file(cutting, stored, at, file, rule.strategy, text)
     cutting.tell_closed(src.name, closed)
+    if kind == LESSONS:
+        not_here |= dict.fromkeys(_lessons_away(cutting, stored, src.name, files), FILE_GONE)
     cutting.unread.update({(src.name, file): why for file, why in not_here.items()})
+
+
+def _lessons_away(cutting: Cutting, stored: StoredPieces, source: str, files: Collection[str]) -> list[str]:
+    """A file that is away took no lesson back, unless all of its lessons stand in the others now, as when it was divided into months."""
+    here = {json.loads(piece["locator_json"])["section"] for piece in cutting.pieces if piece["source"] == source}
+    return [
+        file for file in set(stored.documents(source)) - set(files)
+        if not here.issuperset(json.loads(piece["locator_json"])["section"] for piece in stored.of(source, file))]
 
 
 def _confirm_code(cutting: Cutting, at: SourceAt, files: Iterable[str]) -> None:
@@ -250,11 +269,14 @@ def _cut_file(cutting: Cutting, stored: StoredPieces, at: SourceAt, file: str, s
     if at.kind == "doc" and strategy == "markdown_sections" and (same := stored.unchanged(source, file, text, lambda: at.blob(file))):
         cutting.pieces += same
         return
-    if personal := personal_in(stored, at, file, strategy, text):
+    if strategy != LESSONS and (personal := personal_in(stored, at, file, strategy, text)):
         cutting.personal += personal
         return
     if (chunks := split_file(cutting, at, file, strategy, text)) is None:
         return
+    if strategy == LESSONS:
+        chunks, personal = lessons_without_personal(stored, source, file, chunks)
+        cutting.personal += personal
     if at.kind == "code" and any("path" not in c.locator for c in chunks):
         cutting.errors.append(
             f"source {source!r}: {file} is split by {strategy!r}, which a code "
@@ -275,6 +297,18 @@ def personal_in(stored: StoredPieces, at: SourceAt, file: str, strategy: str, te
     return [] if is_code_path(file) else stored.personal(at.src.name, document, text)
 
 
+def lessons_without_personal(
+    stored: StoredPieces, source: str, file: str, chunks: Iterable[RawChunk],
+) -> tuple[list[RawChunk], list[tuple[str, str, int, str]]]:
+    """(the lessons without personal data, the lines that hold some). One of them keeps out itself and not the whole file."""
+    kept, personal = [], []
+    for chunk in chunks:
+        found = stored.personal(source, file, chunk.text)
+        personal += [(source, file, chunk.locator["line"] + line - 1, kind) for _, _, line, kind in found]
+        kept += [] if found else [chunk]
+    return kept, personal
+
+
 def split_file(cutting: Cutting, at: SourceAt, file: str, strategy: str, text: str) -> list[RawChunk] | None:
     """All pieces of this text of a file, before any is looked through. None: `cutting` says why it cannot be split."""
     try:
@@ -282,6 +316,11 @@ def split_file(cutting: Cutting, at: SourceAt, file: str, strategy: str, text: s
     except RuntimeError as exc:  # a parser is not installed: the words say how to get it
         cutting.unread[(at.src.name, file)] = str(exc)
         return None
+    if strategy == LESSONS:
+        read = read_lessons(text.encode("utf-8", "surrogateescape"))
+        cutting.told += [f"source {at.src.name!r}: {file}:{one.line}: {one.why}; left out" for one in read.unread if not one.hidden]
+        cutting.refused += [Refusal("chunk", "chunk", at.src.name, f"{file}:{one.line}", one.hidden) for one in read.unread if one.hidden]
+        return chunk_lessons(at.src.name, file, read.lessons)
     chunks = _split(strategy, at.src, file, text, defined)
     if chunks is None:
         cutting.errors.append(f"unknown chunker strategy: {strategy!r}")

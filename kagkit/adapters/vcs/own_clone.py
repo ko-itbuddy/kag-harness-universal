@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kagkit.adapters.vcs.git_env import run_git
+from kagkit.domain.lesson_fit import same_file
 from kagkit.domain.log_commits import Commit
-from kagkit.domain.log_lessons import same_file
 from kagkit.domain.signs import is_hex
 
 _ALONE = {"GIT_NO_LAZY_FETCH": "1"}  # a partial clone would load what is missing by itself

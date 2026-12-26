@@ -39,6 +39,8 @@ from kagkit.application.definition_files_uc import Found, definition_files  # no
 from kagkit.application.gateway import record_row  # noqa: E402
 from kagkit.application.source_address_uc import place_to_keep  # noqa: E402
 from kagkit.application.sources import resolve_source  # noqa: E402
+from kagkit.domain.lesson_files import LESSONS  # noqa: E402
+from kagkit.domain.pack_schema import Pack  # noqa: E402
 from kagkit.domain.repository import READ_FROM_A_FOLDER, REPOSITORY, repository_in  # noqa: E402
 from kagkit.domain.source_state import ENDED, RUNNING  # noqa: E402
 from kagkit.domain.told import one_line  # noqa: E402
@@ -142,6 +144,13 @@ def _add_what_is_kept(ctx: KBContext, args: argparse.Namespace, settings: dict[s
     return why
 
 
+def _why_not_this_kind(pack: Pack, kind: str) -> str:
+    if kind not in pack.evidence_kinds or kind in (PEER_KIND, PEER_EVIDENCE):  # those are for link.py
+        return f"kind {kind!r} not allowed by pack {pack.name!r}{packs_that_know('evidence_kinds', kind)}"
+    # Naming a file here would be no yes to following what stands in it.
+    return "a file of lessons is registered by the work log, which asks a person first" if kind == LESSONS else ""
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Register a source in the KB.")
     parser.add_argument("name", help="Source identifier")
@@ -179,11 +188,8 @@ def main(argv: list[str] | None = None) -> int:
         print("FAIL add_source names that begin with kb. are kept for other knowledge bases; choose another name", file=sys.stderr)
         return 1
 
-    if args.kind not in ctx.pack.evidence_kinds or args.kind in (PEER_KIND, PEER_EVIDENCE):  # those are for link.py
-        print(
-            f"FAIL add_source kind {args.kind!r} not allowed by pack {ctx.pack.name!r}{packs_that_know('evidence_kinds', args.kind)}",
-            file=sys.stderr,
-        )
+    if refused := _why_not_this_kind(ctx.pack, args.kind):
+        print(f"FAIL add_source {refused}", file=sys.stderr)
         return 1
 
     if ctx.pack.evidence_kinds[args.kind].adapter in READ_FROM_A_FOLDER and _ADDRESS.match(args.location.strip(" '\"")):

@@ -200,7 +200,7 @@ class Update:
         self.codec = ctx.codec
         self.ctx, self.full, self.no_map = replace(ctx, codec=SoundCodec(ctx.codec)), full, no_map
         self.kb_dir, self.dump_dir = str(ctx.kb_dir), str(ctx.dump_dir)
-        self.vcs, self.adapters = make_vcs_by_kind(), make_evidence_adapters(ctx.kb_dir)
+        self.vcs, self.adapters = make_vcs_by_kind(ctx.kb_dir), make_evidence_adapters(ctx.kb_dir)
         self.program, self.readings = program_version(), make_readings(ctx.cfg, ctx.kb_dir)
         self.known = {} if full else load_states(self.readings)
         self.stale = self.unchecked = 0

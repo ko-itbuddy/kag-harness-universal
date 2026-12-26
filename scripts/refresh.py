@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL refresh {exc}", file=sys.stderr)
         return 1
 
-    vcs = make_vcs_by_kind()
+    vcs = make_vcs_by_kind(ctx.kb_dir)
     followed = follow_documents(
         ctx.fs, ctx.codec, ctx.clock, ctx.pack, ctx.check_rows, vcs["doc"], vcs["code"],
         kb_dir=str(ctx.kb_dir), dump_dir=str(ctx.dump_dir))
@@ -86,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     for name, (count, reason) in res.unchecked.items():
         if name not in unseen:
             print(one_line(f"WARN source {name!r}: {count} piece(s) of evidence were not compared: {reason}"))
-    unread = unread_originals(ctx.fs, ctx.codec, ctx.pack, make_vcs_by_kind(), kb_dir=str(ctx.kb_dir), dump_dir=str(ctx.dump_dir))
+    unread = unread_originals(ctx.fs, ctx.codec, ctx.pack, make_vcs_by_kind(ctx.kb_dir), kb_dir=str(ctx.kb_dir), dump_dir=str(ctx.dump_dir))
     for (name, place), why in unread.items():
         if name not in unseen:
             print(f"WARN source {name!r}: {one_line(place)} cannot be read: {why}. What was read from it before stays")

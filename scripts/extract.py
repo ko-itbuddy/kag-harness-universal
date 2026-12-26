@@ -53,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
             ctx.codec,
             ctx.clock,
             ctx.pack,
-            make_vcs_by_kind(),
+            make_vcs_by_kind(ctx.kb_dir),
             make_evidence_adapters(ctx.kb_dir),
             analyzers=make_code_analyzers(ctx.pack),
             kb_dir=str(ctx.kb_dir),

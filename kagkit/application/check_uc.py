@@ -31,6 +31,7 @@ from kagkit.domain.documents import DOCUMENT, is_mention
 from kagkit.domain.decision import lost_originals, stored_problems
 from kagkit.domain.grouping import NO_GROUPER
 from kagkit.domain.index_type import INDEX
+from kagkit.domain.lesson_files import LESSONS
 from kagkit.domain.links import without_links
 from kagkit.domain.model import Anchor, Drift, DriftStatus, Locator, Rows, Source, StoreUnreadableError
 from kagkit.domain.pack_schema import Pack
@@ -104,7 +105,7 @@ def files_not_in_git(
     found = []
     for raw in own_sources(rows.table("source")):
         src = resolve_source(raw, kb_dir, fs)
-        if not read_in_place(src.location):
+        if src.kind == LESSONS or not read_in_place(src.location):
             continue
         files = set()
         for piece in rows.table("chunk"):

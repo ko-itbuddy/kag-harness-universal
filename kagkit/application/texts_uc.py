@@ -12,9 +12,10 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 
-from kagkit.application.cut_files import Cutting, SourceAt, StoredPieces, personal_in, personal_on_page, rules_for, sha256_text, split_file
+from kagkit.application.cut_files import Cutting, SourceAt, StoredPieces, lessons_without_personal, personal_in, personal_on_page, rules_for, sha256_text, split_file
 from kagkit.application.sources import resolve_source
 from kagkit.domain.chunking import RawChunk, chunk_web_sections, code_lines, text_of_lines
+from kagkit.domain.lesson_files import LESSONS
 from kagkit.domain.model import Rows
 from kagkit.domain.not_seen import (
     closed_because,
@@ -40,7 +41,7 @@ from kagkit.ports.protocols import DumpCodec, EvidenceAdapter, SourceContents, V
 from kagkit.ports.rows import Look, Row, TextKeeper, Tried
 
 # Kind of a source -> the part of a place that names its file. The place of a passage of a web page is its address: its anchor names the saved page.
-FILE_IN = {"doc": "doc_id", "doc_lines": "doc_id", "law": "file", "design": "file", "paper": "doi", "web": "snapshot"}
+FILE_IN = {"doc": "doc_id", "doc_lines": "doc_id", LESSONS: "doc_id", "law": "file", "design": "file", "paper": "doi", "web": "snapshot"}
 PAGES = "snapshots"  # the folder of the saved pages, in the knowledge base
 VERSIONS, AT_ONCE = 100, 10  # how many versions of a document are looked through, and how many of each in one question to git
 
@@ -144,7 +145,7 @@ class _Reading:
             return {file: rows for file, rows in found if rows}
 
         files = {file: rows for file, rows in self.by_file(FILE_IN[self.at.kind]).items() if file in strategies}
-        if not (files := left()):
+        if self.at.kind == LESSONS or not (files := left()):  # git is never asked about a file of lessons
             return
         try:
             versions = git.blobs_ever(self.at.src, sorted(files))
@@ -172,6 +173,10 @@ class _Reading:
         cutting = Cutting()
         if (pieces := split_file(cutting, self.at, file, strategy, text)) is None:
             self.missed(rows, next(iter([*cutting.unread.values(), *cutting.errors])))
+            return
+        if strategy == LESSONS:
+            pieces, _ = lessons_without_personal(self.stored, self.at.src.name, file, pieces)
+            self.keep(file, text, rows, self._same(pieces, rows), lambda: None)
             return
         self.keep(file, text, rows, self._same(pieces, rows), lambda: personal_in(self.stored, self.at, file, strategy, text))
 

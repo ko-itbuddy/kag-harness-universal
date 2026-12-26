@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
             ctx.fs,
             ctx.codec,
             ctx.pack,
-            make_vcs_by_kind(),
+            make_vcs_by_kind(ctx.kb_dir),
             make_evidence_adapters(ctx.kb_dir, servers=servers),
             kb_dir=str(ctx.kb_dir),
             dump_dir=str(ctx.dump_dir),

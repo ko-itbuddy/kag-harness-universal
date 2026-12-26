@@ -498,6 +498,9 @@ files = [
 [subjects.log]
 about = "The work log and its lessons"
 files = [
+    "test_lesson_files",
+    "test_lesson_fit",
+    "test_lesson_source",
     "test_log_ask",
     "test_log_checked_by_an_ai",
     "test_log_collect",

@@ -294,7 +294,7 @@ def kb_main(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     with passing_folder("kag-view-") as view_dir:
         stores, view_cache, notes = make_view(ctx.cfg, ctx.kb_dir, view_dir)
         view, errors = open_view(
-            ctx.fs, ctx.codec, ctx.clock, ctx.pack, make_vcs_by_kind(), adapters, kb_dir=kb_dir, dump_dir=dump_dir, stores=stores, notes=notes,
+            ctx.fs, ctx.codec, ctx.clock, ctx.pack, make_vcs_by_kind(ctx.kb_dir), adapters, kb_dir=kb_dir, dump_dir=dump_dir, stores=stores, notes=notes,
             cache=view_cache, latest_sources=ctx.snapshotted, history=make_history(), peers=ctx.peers)
         if view is None:
             for problem in errors:

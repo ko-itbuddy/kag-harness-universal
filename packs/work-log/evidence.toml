@@ -3,3 +3,10 @@
 adapter = "doc_lines"
 node_types = ["*"]
 locator_schema = { doc_id = "text", section = "text", line = "int", line_end = "int?" }
+
+# Files of lessons, `lessons.md` or one for each month such as `2026-12.md`. They are read as they lie on this computer, by a private
+# knowledge base alone, and only where a person accepted the place. `section` is the id of the lesson.
+[kinds.lessons]
+adapter = "lessons"
+node_types = ["lesson"]
+locator_schema = { doc_id = "text", section = "text", line = "int", line_end = "int?" }

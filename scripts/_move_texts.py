@@ -91,7 +91,7 @@ class OriginalsHere:
             snapshots, unreached = self._snapshots(dumps, {str(row["name"]) for row in sources} - closed.keys())
             here = replace(ctx, codec=codec, dump_dir=dumps, fs=snapshots["fs"], read=snapshots["read"], unreached=unreached)
             closed = {**here.closed(), **unreached, **closed}
-            vcs = _wiring.make_vcs_by_kind()
+            vcs = _wiring.make_vcs_by_kind(kb_dir)
             outcome = bring_texts(codec, codec, here.fs, ctx.pack, vcs, _wiring.make_evidence_adapters(kb_dir), vcs["code"],
                                   kb_dir=str(kb_dir), dump_dir=str(dumps), closed=closed)
             with codec.look(str(dumps)) as look:

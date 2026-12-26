@@ -208,6 +208,11 @@ def outside_fact(kb_dir: Path) -> list[str]:
     return [f"read for {kb_dir}"]
 
 
+def lesson_fact(kb_dir: Path) -> list[str]:
+    """A yes to reading a folder as a source is none to this: what stands in a file of lessons is followed."""
+    return [f"lessons read for {kb_dir}"]
+
+
 def may_read(kb_dir: Path, place: Path) -> bool:
     """Whether a KB may name this place of the machine as a source or a pack."""
     kb_dir, place = kb_dir.resolve(), place.resolve()

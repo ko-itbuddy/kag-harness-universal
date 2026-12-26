@@ -24,6 +24,7 @@ UNREADABLE = "git could not tell"
 IGNORE_LIST = "git's setting blame.ignoreRevsFile names a file that is missing or outside the repository"
 NO_PAGE_DATE = "a saved page does not say when it changed"
 NO_PAPER_DATE = "a paper is cited by version, without a date"
+WITHOUT_GIT = "a lesson is read as it lies on this computer, and git is not asked about it"
 
 KOREAN_REASONS = {
     NO_GIT: "git 에 없음",
@@ -38,6 +39,7 @@ KOREAN_REASONS = {
     IGNORE_LIST: "git 설정 blame.ignoreRevsFile 의 파일이 없거나 저장소 밖에 있음",
     NO_PAGE_DATE: "저장한 웹 페이지에는 바뀐 날짜가 없음",
     NO_PAPER_DATE: "논문은 날짜 없이 버전으로 인용함",
+    WITHOUT_GIT: "교훈은 이 컴퓨터에 있는 그대로 읽고, git 에 묻지 않음",
 }
 
 

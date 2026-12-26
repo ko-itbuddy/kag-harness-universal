@@ -31,6 +31,7 @@ from kagkit.adapters.clock import SystemClock
 from kagkit.adapters.codec.sqldump import SqlDumpCodec
 from kagkit.adapters.fs import LocalFS, is_closed, is_empty, is_here
 from kagkit.adapters.kept_store import KeptStore
+from kagkit.adapters.lesson_folder import LessonFolder
 from kagkit.adapters.pack_toml import TomlPackLoader
 from kagkit.adapters.peer_folder import PeerFolders, place_of
 from kagkit.adapters.peers import PeersOfThisMachine
@@ -55,10 +56,11 @@ from kagkit.adapters.which_kb import ChosenKB, WhichKBError, choose
 from kagkit.application.fetch_uc import load_fetch_stamp  # noqa: E402
 from kagkit.application.snapshot_uc import age_of_read, age_of_unread, folders_away, snapshot_sources
 from kagkit.domain.left_out import NOT_TRACKED, NOT_TRACKED_WHY, LeftOut, by_reason, in_one_line
-from kagkit.application.sources import own_sources, resolve_source
+from kagkit.application.sources import own_sources, resolve_source, source_place
 from kagkit.domain import former_names
 from kagkit.domain.disclosure import Guard, RESERVED
 from kagkit.domain.freshness import RUN_FETCH
+from kagkit.domain.lesson_files import LESSONS
 from kagkit.domain.model import DUMP_FORMATS, OLD_FORMATS, DumpFormatError, KBConfig, DumpState, Source, SourceUnreachableError, UntrustedRepositoryError, Rows, older_format
 from kagkit.domain.not_seen import FOLDER_AWAY, FOLDER_CLOSED, FOLDER_EMPTY, NOT_REACHED
 from kagkit.domain.pack_merge import merge_packs
@@ -117,7 +119,7 @@ class KBContext:
         return {
             str(s["name"]): FOLDER_CLOSED for s in sources
             if s["name"] not in at_origin and s["kind"] != "web" and not str(s["location"]).startswith(("http://", "https://"))
-            and is_closed(Path(self.fs.resolve_path(str(self.kb_dir), str(s["location"]))))}
+            and is_closed(Path(source_place(s, str(self.kb_dir), self.fs)))}
 
     def closed(self) -> dict[str, str]:
         """The sources whose folder this user may not open, with the reason. Those read from their origin are none of them."""
@@ -125,7 +127,7 @@ class KBContext:
 
     def _away(self, sources: list[dict[str, Any]], closed: dict[str, str]) -> dict[str, str]:
         names = folders_away(self.fs, sources, str(self.kb_dir), self._table, {name for name, _, _ in self.read})
-        places = {str(s["name"]): self.fs.resolve_path(str(self.kb_dir), str(s["location"])) for s in sources if s["name"] in names}
+        places = {str(s["name"]): source_place(s, str(self.kb_dir), self.fs) for s in sources if s["name"] in names}
         return {name: place for name, place in places.items() if name not in closed and (not is_here(Path(place)) or is_empty(Path(place)))}
 
     def away(self) -> dict[str, str]:
@@ -560,13 +562,15 @@ def make_grouper(name: str) -> Any:
     raise ValueError(f"unknown grouper adapter: {name!r} (supported: 'none', 'by-table', 'by-calls'; see docs/grouper.md)")
 
 
-def make_vcs_by_kind() -> dict[str, Any]:
+def make_vcs_by_kind(kb_dir: Path | None = None) -> dict[str, Any]:
+    """`kb_dir`: who reads; without it no file of lessons is opened."""
     git_vcs = GitVersionControl(_pinned_commit, _is_kb_repo, _pinned_branch)
     none_vcs = NoneVersionControl()
     return {
         "code": git_vcs,
         "doc": none_vcs,
         "doc_lines": none_vcs,
+        LESSONS: LessonFolder(kb_dir),
         "law": none_vcs,
         "paper": none_vcs,
         "web": none_vcs,
@@ -589,7 +593,8 @@ def originals_of(folders: PeerFolders) -> Callable[[str], Originals | str]:
         try:
             sources = own_sources(map(dict, folders.read(kb_id).sources.values()))
             pack_paths = resolve_packs(fs.read_kb_config(str(kb_dir)), kb_dir)
-            places = [(s, Path(fs.resolve_path(str(kb_dir), str(s["location"])))) for s in sources if not str(s["location"]).startswith(("http://", "https://"))]
+            places = [(s, Path(fs.resolve_path(str(kb_dir), str(s["location"])))) for s in sources
+                      if s["kind"] != LESSONS and not str(s["location"]).startswith(("http://", "https://"))]
             packs = [place for place in pack_paths if not place.is_relative_to(REPO_ROOT)]
             if linked_folders(kb_dir) or open_questions(kb_dir, [place for _, place in places], packs):
                 return "it names places or settings that you have not accepted on this machine"
@@ -611,6 +616,7 @@ def make_evidence_adapters(kb_dir: Path | None = None, vcs: GitVersionControl | 
     from kagkit.adapters.evidence.doc_adapter import DocEvidenceAdapter, DocLinesAdapter
     from kagkit.adapters.evidence.folder_first import folder_first
     from kagkit.adapters.evidence.kb_adapter import KbItemEvidence
+    from kagkit.adapters.evidence.lesson_adapter import LessonsAdapter
     from kagkit.adapters.lsp.definitions import ServerDefinitions
 
     git_vcs = vcs or GitVersionControl(_pinned_commit, _is_kb_repo, _pinned_branch)
@@ -619,6 +625,7 @@ def make_evidence_adapters(kb_dir: Path | None = None, vcs: GitVersionControl | 
         "code": CodeEvidenceAdapter(git_vcs, ServerDefinitions(servers) if servers is not None else None),
         "doc": DocEvidenceAdapter(),
         "doc_lines": DocLinesAdapter(),
+        LESSONS: LessonsAdapter(LessonFolder(kb_dir)),
     }
     try:
         from kagkit.adapters.evidence.law_adapter import LawEvidenceAdapter
@@ -774,15 +781,15 @@ def _old_sources(kb_dir: Path) -> list[dict[str, Any]]:
     return found
 
 
-def _local_sources(kb_dir: Path, rows: Sequence[dict[str, Any]]) -> list[Path]:
-    """As the KB writes them; links are followed where they are judged."""
-    places = [str(row["location"]) for row in own_sources(rows) if "location" in row]
+def _local_sources(kb_dir: Path, rows: Sequence[dict[str, Any]], lessons: bool = False) -> list[Path]:
+    """As the KB writes them; links are followed where they are judged. `lessons`: the files of lessons, else all but those."""
+    places = [str(row["location"]) for row in own_sources(rows) if "location" in row and (row.get("kind") == LESSONS) is lessons]
     return [kb_dir / place for place in places if not place.startswith(("http://", "https://"))]
 
 
-def _places_in(kb_dir: Path, look: Callable[..., Any]) -> list[Path]:
+def _sources_in(kb_dir: Path, look: Callable[..., Any]) -> list[dict[str, Any]]:
     with look(str(kb_dir / "dumps"), "source") as unit:
-        return _local_sources(kb_dir, unit.find("source"))
+        return list(unit.find("source"))
 
 
 def _packs_outside(kb_dir: Path, cfg: KBConfig) -> list[Path]:
@@ -791,13 +798,13 @@ def _packs_outside(kb_dir: Path, cfg: KBConfig) -> list[Path]:
 
 def _open(kb_dir: Path, cfg: KBConfig, sources: bool, old_too: bool = False) -> list[Question]:
     """The pack is among what is asked about, so the sources are looked at without it."""
-    if not sources:
-        places = []
-    elif old_too and cfg.codec in OLD_FORMATS:
-        places = _local_sources(kb_dir, _old_sources(kb_dir))
-    else:
-        places = _places_in(kb_dir, make_codec(cfg.codec, first=RowsFirst(lambda: None, NO_PACK)).look_at_some)
-    return open_questions(kb_dir, places, _packs_outside(kb_dir, cfg), git=sources)
+    rows: list[dict[str, Any]] = []
+    if sources and old_too and cfg.codec in OLD_FORMATS:
+        rows = _old_sources(kb_dir)
+    elif sources:
+        rows = _sources_in(kb_dir, make_codec(cfg.codec, first=RowsFirst(lambda: None, NO_PACK)).look_at_some)
+    return open_questions(
+        kb_dir, _local_sources(kb_dir, rows), _packs_outside(kb_dir, cfg), git=sources, lessons=_local_sources(kb_dir, rows, lessons=True))
 
 
 def _beside_dumps(kb_dir: Path) -> Path:
@@ -837,7 +844,7 @@ def bring_missing_texts(ctx: KBContext, again: bool = False) -> None:
         return  # rows that cannot be read: the command says it when it asks for them
     from kagkit.application.texts_uc import bring_texts
 
-    vcs = make_vcs_by_kind()
+    vcs = make_vcs_by_kind(ctx.kb_dir)
     try:
         with step("texts"):
             bring_texts(
@@ -887,8 +894,10 @@ def load_kb_context(
                        sealed(cfg.identity.id, session_here()))
     codec.refuse_newer(str(kb_dir / "dumps"))
     store = make_kept_store(cfg, kb_dir, codec)
-    if sources != "skip" and (questions := open_questions(kb_dir, _places_in(kb_dir, codec.look))):
-        raise UntrustedRepositoryError(refusal(kb_dir, questions))
+    if sources != "skip":
+        rows = _sources_in(kb_dir, codec.look)
+        if questions := open_questions(kb_dir, _local_sources(kb_dir, rows), lessons=_local_sources(kb_dir, rows, lessons=True)):
+            raise UntrustedRepositoryError(refusal(kb_dir, questions))
     snapshotted: frozenset[str] = frozenset()
     notes: tuple[str, ...] = ()
     read: tuple[tuple[str, str, str], ...] = ()

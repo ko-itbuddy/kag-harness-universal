@@ -9,7 +9,7 @@ from pathlib import Path
 
 from kagkit.adapters.vcs.git_env import question_about
 from kagkit.adapters.vcs.inside import KB_FOLDERS, kb_link_question
-from kagkit.adapters.vcs.trust import Question, how_to_accept, may_read, outside_fact, spelled, trust_file, written_by_others
+from kagkit.adapters.vcs.trust import Question, how_to_accept, is_trusted, lesson_fact, may_read, outside_fact, spelled, trust_file, written_by_others
 
 _AT_ONCE = 8
 
@@ -19,10 +19,13 @@ def linked_folders(kb_dir: Path) -> list[Question]:
     return [q for name in KB_FOLDERS if (q := kb_link_question(kb_dir, name))]
 
 
-def open_questions(kb_dir: Path, sources: Iterable[Path], packs: Iterable[Path] = (), git: bool = True) -> list[Question]:
-    """Each once. Only settings are read here: git starts nothing for them, and no server is asked."""
+def open_questions(
+    kb_dir: Path, sources: Iterable[Path], packs: Iterable[Path] = (), git: bool = True, lessons: Iterable[Path] = (),
+) -> list[Question]:
+    """Each once. Only settings are read here: git starts nothing for them, and no server is asked. `lessons`: files of lessons, for
+    which git is never started, so its settings are no question there."""
     kb, sources = kb_dir.resolve(), list(sources)
-    found = [_outside(kb, place) for place in (*packs, *sources)]
+    found = [*(_outside(kb, place) for place in (*packs, *sources)), *(_of_lessons(kb, place) for place in lessons)]
     if git:
         folders = list(dict.fromkeys(_folder(place) for place in (kb, *sources)))
         found.append(question_about(folders[0]))  # alone: it shows which settings files of the user there are, for the proof of the others
@@ -57,6 +60,17 @@ def _outside(kb: Path, place: Path) -> Question | None:
     return Question(real, tuple(outside_fact(kb)), (
         f"the knowledge base names places outside its own repository: {spelled(real)}{link}. Its text is copied into "
         "the knowledge base. If someone else gave you the knowledge base, look at the folder first."
+    ))
+
+
+def _of_lessons(kb: Path, place: Path) -> Question | None:
+    """Asked wherever the file lies, in the repository of the knowledge base too: that may have come from somebody else."""
+    real = place.resolve()
+    if _is_nowhere(place) or is_trusted(real, lesson_fact(kb)):
+        return None
+    return Question(real, tuple(lesson_fact(kb)), (
+        f"the knowledge base reads lessons from {spelled(real)}, and an AI follows what stands there. Whoever can write that file tells the AI "
+        "on this machine how to work. Look at it first."
     ))
 
 

@@ -10,6 +10,7 @@ from typing import Any
 
 from kagkit.application.snapshot_uc import is_emptied
 from kagkit.application.sources import own_sources, resolve_source
+from kagkit.domain.lesson_files import LESSONS
 from kagkit.domain.model import Rows
 from kagkit.domain.not_seen import FOLDER_EMPTY
 from kagkit.domain.writer_rules import SOURCE_FIRST
@@ -86,6 +87,10 @@ def fetch_sources(
         if src.kind == "web":
             stamp[src.name] = now_iso
             fetched[src.name] = "snapshot"
+            continue
+        if src.kind == LESSONS:  # nothing is fetched: each use reads the file, and one that is closed stops no question about the others
+            stamp[src.name] = now_iso
+            fetched[src.name] = "here"
             continue
         if is_emptied(fs, raw, kb_dir, partial(stored_table, codec, dump_dir)):  # to read it again would drop all of it
             failed[src.name] = FOLDER_EMPTY
