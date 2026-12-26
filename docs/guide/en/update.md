@@ -106,6 +106,21 @@ git -C ../team-wiki push
 
 Now team members only need to get it with `git -C ../team-wiki pull` and can ask right away.
 
+### Auto-pull new commits (opt-in)
+
+Off by default. When turned on, read and update commands check a behind team wiki repository and fast-forward validated commits automatically.
+
+```bash
+uv run scripts/fetch.py --auto-pull on --kb ../team-wiki/kb
+uv run scripts/fetch.py --auto-pull status --kb ../team-wiki/kb
+uv run scripts/fetch.py --auto-pull off --kb ../team-wiki/kb
+```
+
+- The switch lives only in this computer's settings folder (`auto-pull.toml`), never in `kb.toml` or Git. Turning it `on` requires a human terminal.
+- Runs only when on a branch (not detached HEAD), the working tree is clean, and there are no unpushed commits or in-progress Git operations (merge/rebase, etc.).
+- Accepts only commits whose changed files stay inside the wiki's `dumps/` folder. Changes to `kb.toml`, packs, or any other file—or removing `dumps/`—are skipped with a notice to pull manually.
+- Builds SQLite end-to-end in a temporary folder before fast-forwarding, so an unbuildable wiki is never pulled. When it updates, it prints a one-line notice.
+
 ### When the merge button reports a conflict
 
 If the merge button of GitHub or a similar service reports a conflict in `deleted_row.sql`, `row_time.sql`, `note.sql` or `review.sql`, merge on your own computer. Git on your computer keeps both sides of these files.
@@ -247,6 +262,6 @@ sys.exit(1 if refused else 0)
 | `추적 안 함` | The folder is not in git. It is read, but changes and deletions are not followed. |
 | Exit code `4` | A remote repository could not be checked. Check the connection and run again. |
 | `git was not started` · `names places outside its own repository` | Settings or a folder that this computer has not accepted yet. See [Folders opened for the first time](../../reference.md#처음-여는-폴더와-받은-kb) (Korean). |
-| `KB repository is behind` | The team repository has newer knowledge. Get it first with `git -C ../team-wiki pull`. |
+| `KB repository is behind` | The team repository has newer knowledge. Get it first with `git -C ../team-wiki pull`. (Or enable `dumps/`-only fast-forward updates with `fetch.py --auto-pull on`.) |
 
 Next: [Read the marks on an answer](badges.md)

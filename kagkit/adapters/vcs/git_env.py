@@ -83,6 +83,7 @@ _COMMANDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
     "check-ignore": ((), frozenset({"-q"})),
     "checkout-index": ((), frozenset({"--all", "--force", "--quiet"})),
     "config": ((), frozenset({"--get", "--get-all", "--type=path"})),
+    "diff": (("--no-ext-diff", "--no-textconv", "--no-color", "--no-renames"), frozenset({"--name-only", "-z"})),
     "diff-tree": (
         ("--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", "--text"),
         frozenset({"--stdin", "--root", "-m", "-r", "-p", "-U0", "--relative", "--src-prefix=a/", "--dst-prefix=b/", "--format=%x01%H"}),
@@ -100,6 +101,7 @@ _COMMANDS: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
     "ls-files": ((), frozenset({"-z", "--stage", "-v"})),
     "ls-remote": ((), frozenset({"--symref"})),
     "ls-tree": ((), frozenset({"-r", "-z", "--name-only"})),
+    "merge": (("--ff-only", "--no-edit"), frozenset()),
     "merge-base": ((), frozenset({"--is-ancestor"})),
     "remote": ((), frozenset()),
     # rev-parse repeats `--end-of-options` in its answer unless it has to verify one name.

@@ -106,6 +106,21 @@ git -C ../team-wiki push
 
 이제 팀원은 `git -C ../team-wiki pull`로 받은 뒤 바로 물어보면 됩니다.
 
+### 새 커밋 자동으로 받기 (선택)
+
+기본값은 꺼져 있습니다. 켜면 읽기·갱신 명령이 팀 위키 저장소가 뒤처졌을 때만 새 커밋을 확인해 fast-forward로 받습니다.
+
+```bash
+uv run scripts/fetch.py --auto-pull on --kb ../team-wiki/kb
+uv run scripts/fetch.py --auto-pull status --kb ../team-wiki/kb
+uv run scripts/fetch.py --auto-pull off --kb ../team-wiki/kb
+```
+
+- 설정은 이 컴퓨터의 설정 폴더(`auto-pull.toml`)에만 저장되며 `kb.toml`이나 Git에 들어가지 않습니다. 켜는 작업(`on`)은 사람이 직접 터미널에서 실행해야 합니다.
+- 현재 브랜치가 있고(detached HEAD 아님), 작업 폴더가 깨끗하며, 올리지 않은 로컬 커밋이나 진행 중인 Git 작업(merge/rebase 등)이 없을 때만 실행합니다.
+- 바뀐 파일이 모두 위키의 `dumps/` 폴더 안일 때만 받습니다. `kb.toml`, 팩, 그 밖의 파일이 바뀌었거나 `dumps/` 폴더가 사라지면 받지 않고 직접 받으라고 알려 줍니다.
+- 합치기 전에 임시 폴더에서 SQLite를 끝까지 만들어 검사하므로, 열리지 않는 위키는 받지 않으며 받기에 성공하면 한 줄로 알려 줍니다.
+
 ### 병합 버튼이 충돌이라고 할 때
 
 브랜치를 합치는데 GitHub 같은 곳의 병합 버튼이 `deleted_row.sql`, `row_time.sql`, `note.sql`, `review.sql`에서 충돌을 알리면 내 컴퓨터에서 합칩니다. 내 컴퓨터의 Git은 이 파일들을 양쪽 다 남기며 합칩니다.
@@ -247,6 +262,6 @@ sys.exit(1 if refused else 0)
 | `추적 안 함` | git 폴더가 아닙니다. 읽기는 하지만 변경과 삭제를 따라가지 않습니다. |
 | 종료코드 `4` | 원격 저장소를 확인하지 못했습니다. 접속을 확인하고 다시 실행하세요. |
 | `git was not started` · `names places outside its own repository` | 이 컴퓨터에서 아직 허락하지 않은 설정이나 폴더입니다. [처음 여는 폴더](../reference.md#처음-여는-폴더와-받은-kb)를 보세요. |
-| `KB repository is behind` | 팀 저장소에 더 새로운 지식이 있습니다. `git -C ../team-wiki pull`로 먼저 받으세요. |
+| `KB repository is behind` | 팀 저장소에 더 새로운 지식이 있습니다. `git -C ../team-wiki pull`로 먼저 받으세요. (`fetch.py --auto-pull on`으로 `dumps/` 변경만 자동 fast-forward로 받을 수도 있습니다.) |
 
 다음: [답에 붙는 표시 읽기](badges.md)

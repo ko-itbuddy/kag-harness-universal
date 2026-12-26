@@ -188,6 +188,7 @@ files = [
     "test_add_source",
     "test_annex_and_offline",
     "test_answer_without_git",
+    "test_auto_pull",
     "test_blobs_here",
     "test_branch_in_use",
     "test_calls_into_submodules",
@@ -660,6 +661,7 @@ files = [
 [systems.open_files]
 about = "Files that another program holds open, and several writers at once"
 files = [
+    "test_auto_pull",
     "test_ended_in_the_middle",
     "test_living_database",
     "test_many_sessions",

@@ -20,7 +20,7 @@ from typing import NoReturn
 from kagkit.adapters.cache.passing_folder import let_go, make_folder
 from kagkit.adapters.fs import within_reach
 from kagkit.adapters.system import names_here
-from kagkit.adapters.vcs import git_facts, server_turns
+from kagkit.adapters.vcs import auto_pull, git_facts, server_turns
 from kagkit.adapters.vcs.commit_date import from_seconds
 from kagkit.adapters.vcs.github_tip import GitHubTipLookup
 from kagkit.adapters.vcs.git_env import (
@@ -77,9 +77,16 @@ def _is_empty(folder: Path) -> bool:
 
 
 class GitWorktreeSnapshotter:
-    def __init__(self, warn: Callable[[str], None], tip_lookup: RemoteTipLookup | None = None) -> None:
+    def __init__(
+        self,
+        warn: Callable[[str], None],
+        tip_lookup: RemoteTipLookup | None = None,
+        validate_kb: Callable[[Path], str | None] | None = None,
+    ) -> None:
         self._warn = warn
         self._tip_lookup: RemoteTipLookup = tip_lookup if tip_lookup is not None else GitHubTipLookup()
+        self._validate_kb = validate_kb
+        self.kb_pulled = False
         self._trees: dict[tuple[Path, str], tuple[Path, str, str]] = {}
         self._default_branches: dict[Path, str] = {}
         self._created: list[tuple[Path, Path]] = []
@@ -630,6 +637,15 @@ class GitWorktreeSnapshotter:
         behind = self._git(repo, "rev-list", "--count", f"HEAD..{tracking}").stdout.strip()
         if behind in ("", "0"):
             return None
+        if auto_pull.is_auto_pull_enabled(kb_dir):
+            result = auto_pull.try_auto_pull(repo, Path(kb_dir).resolve(), tracking, validate=self._validate_kb)
+            if result.pulled:
+                self._refs_moved = True
+                self.kb_pulled = True
+                git_facts.forget()
+                return result.note
+            if result.note:
+                return f"KB repository is {behind} commit(s) behind its upstream; {result.note}; the answer uses the local checkout"
         return f"KB repository is {behind} commit(s) behind its upstream; the answer uses the local checkout"
 
     def _behind_address(self, repo: Path, address: str, merge: str, unchecked: str) -> str | None:
