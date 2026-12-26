@@ -44,6 +44,7 @@ files = [
 [subjects.safety]
 about = "What must never happen: keys and private text that get out, strangers' programs that start, writes past the gate"
 files = [
+    "test_auto_commit",
     "test_closed_files",
     "test_closed_folder_inside",
     "test_content_of_others_in_answers",
